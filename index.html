@@ -1,0 +1,1834 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LLM Prompt Enhancer</title>
+  <!-- Google Fonts: Inter & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            pageBg: '#f4f5f7',
+            windowHeader: '#e8eaee',
+            windowHeaderDark: '#262930',
+            borderDark: '#1e2433',
+            navyBtn: '#141928',
+          },
+        },
+      },
+    };
+  </script>
+</head>
+<body class="bg-pageBg text-[#1e293b] font-sans antialiased min-h-screen py-6 px-3 sm:px-6">
+
+  <main class="max-w-4xl mx-auto space-y-5">
+
+    <!-- App Header -->
+    <header class="flex items-start sm:items-center gap-3.5 pb-1">
+      <!-- Blue Starburst Icon -->
+      <div class="w-10 h-10 rounded-full bg-[#2563eb] flex items-center justify-center shrink-0 shadow-sm mt-0.5 sm:mt-0" aria-hidden="true">
+        <svg class="w-6 h-6 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+          <line x1="12" y1="3" x2="12" y2="21"></line>
+          <line x1="3" y1="12" x2="21" y2="12"></line>
+          <line x1="5.6" y1="5.6" x2="18.4" y2="18.4"></line>
+          <line x1="18.4" y1="5.6" x2="5.6" y2="18.4"></line>
+        </svg>
+      </div>
+      <div>
+        <h1 class="text-2xl sm:text-3xl font-bold tracking-tight text-[#0f172a] leading-tight">
+          LLM Prompt Enhancer
+        </h1>
+        <p class="font-mono text-xs sm:text-[13px] text-slate-600 mt-1">
+          Transform your basic prompts into powerful, detailed instructions that get better results from AI
+        </p>
+      </div>
+    </header>
+
+    <!-- Status / Notification Banner -->
+    <div id="statusBanner" class="hidden rounded-lg border px-4 py-2.5 font-mono text-xs flex items-center justify-between gap-3" role="status" aria-live="polite">
+      <span id="statusBannerText"></span>
+      <button id="dismissBannerBtn" type="button" class="font-mono text-xs opacity-75 hover:opacity-100 px-1.5 py-0.5 rounded cursor-pointer" aria-label="Dismiss message">✕</button>
+    </div>
+
+    <!-- AI Engine Settings -->
+    <section class="bg-pageBg border border-borderDark rounded-lg overflow-hidden shadow-xs" aria-labelledby="aiSettingsTitle">
+      <div class="bg-windowHeader border-b border-borderDark px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+          </div>
+          <span id="aiSettingsTitle" class="font-mono text-xs font-medium text-[#1e293b]">AI Engine</span>
+        </div>
+        <span id="aiModePill" class="font-mono text-[10px] px-2 py-0.5 rounded-full border border-amber-400 bg-amber-50 text-amber-800">Template mode (no API key)</span>
+      </div>
+      <div class="bg-[#f4f5f7] p-3.5 sm:p-4 space-y-2.5">
+        <p class="font-mono text-[11px] text-slate-600 leading-relaxed">
+          Add a free Gemini API key (<a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline">aistudio.google.com/apikey</a>) so prompts are rewritten by a real AI instead of a fixed template. The key is stored only in this browser.
+        </p>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <input id="apiKeyInput" type="password" autocomplete="off" placeholder="Gemini API key (AIza...)" class="flex-1 bg-white border border-borderDark rounded-md px-3 py-2 font-mono text-xs text-[#1e293b] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30" />
+          <input id="modelInput" type="text" list="modelList" value="gemini-3.5-flash-lite" class="sm:w-52 bg-white border border-borderDark rounded-md px-3 py-2 font-mono text-xs text-[#1e293b] focus:outline-none focus:ring-2 focus:ring-blue-500/30" aria-label="Model name" />
+          <datalist id="modelList">
+            <option value="gemini-3.5-flash-lite"></option>
+            <option value="gemini-3-flash-preview"></option>
+            <option value="gemini-2.5-pro"></option>
+          </datalist>
+          <button id="saveApiKeyBtn" type="button" class="font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-navyBtn hover:bg-[#1e263d] text-white transition-colors cursor-pointer shrink-0">Save</button>
+          <button id="clearApiKeyBtn" type="button" class="font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer shrink-0">Remove</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Window 1: Input -->
+    <section class="bg-pageBg border border-borderDark rounded-lg overflow-hidden shadow-xs" aria-labelledby="inputWindowTitle">
+      <!-- Light macOS Window Header -->
+      <div class="bg-windowHeader border-b border-borderDark px-3.5 py-2.5 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+          </div>
+          <div class="flex items-center gap-1.5 font-mono text-xs font-medium text-[#1e293b]">
+            <svg class="w-3.5 h-3.5 text-amber-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M9 18h6"></path>
+              <path d="M10 22h4"></path>
+              <path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"></path>
+            </svg>
+            <span id="inputWindowTitle">Input</span>
+          </div>
+        </div>
+        <button
+          id="clearInputBtn"
+          type="button"
+          class="font-mono text-xs text-slate-600 hover:text-[#0f172a] inline-flex items-center gap-1.5 px-2 py-1 rounded hover:bg-black/5 transition-colors cursor-pointer"
+        >
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+            <path d="M3 3v5h5"></path>
+          </svg>
+          <span>Clear</span>
+        </button>
+      </div>
+
+      <!-- Input Textarea Container -->
+      <div class="bg-[#f4f5f7] p-4 sm:p-5">
+        <label for="promptInput" class="sr-only">Enter your prompt</label>
+        <textarea
+          id="promptInput"
+          rows="6"
+          maxlength="4000"
+          placeholder="Enter a basic prompt... (Press Ctrl+Enter or Cmd+Enter to enhance)"
+          class="w-full bg-transparent font-mono text-xs sm:text-[13px] text-[#1e293b] placeholder-slate-400 resize-y focus:outline-none leading-relaxed"
+        >Write code to sort an array</textarea>
+        <div class="flex items-center justify-between pt-2">
+          <span class="font-mono text-[11px] text-slate-400 hidden sm:inline">Tip: Press Ctrl + Enter (⌘ + Enter) to enhance</span>
+          <span id="charCount" class="font-mono text-[11px] text-slate-500 ml-auto">27 / 4,000</span>
+        </div>
+      </div>
+
+      <!-- Enhance Action Footer -->
+      <div class="border-t border-borderDark bg-[#f4f5f7] p-3">
+        <button
+          id="enhanceBtn"
+          type="button"
+          class="w-full bg-navyBtn hover:bg-[#1e263d] disabled:opacity-60 disabled:cursor-not-allowed text-white font-mono text-xs sm:text-[13px] font-medium py-3 px-4 rounded-md transition-colors flex items-center justify-center gap-2 cursor-pointer"
+        >
+          <svg id="enhanceSparkleIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path>
+            <path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"></path>
+          </svg>
+          <svg id="enhanceSpinnerIcon" class="hidden w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="3"></circle>
+            <path class="opacity-90" fill="currentColor" d="M4 12a8 8 0 018-8v3a5 5 0 00-5 5H4z"></path>
+          </svg>
+          <span id="enhanceBtnText">Enhance Prompt</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- Window 2: Enhanced Prompt -->
+    <section class="bg-pageBg border border-borderDark rounded-lg overflow-hidden shadow-xs" aria-labelledby="enhancedWindowTitle">
+      <!-- Dark macOS Window Header -->
+      <div class="bg-windowHeaderDark border-b border-borderDark px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+          </div>
+          <div class="flex items-center gap-1.5 font-mono text-xs font-medium text-white">
+            <svg class="w-3.5 h-3.5 text-slate-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"></path>
+            </svg>
+            <span id="enhancedWindowTitle">Enhanced Prompt</span>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="saveCurrentPromptBtn"
+            type="button"
+            class="font-mono text-xs text-slate-200 hover:text-white border border-slate-500/70 hover:border-slate-300 bg-white/5 hover:bg-white/10 px-2.5 py-1 rounded transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path>
+              <polyline points="17 21 17 13 7 13 7 21"></polyline>
+              <polyline points="7 3 7 8 15 8"></polyline>
+            </svg>
+            <span id="saveCurrentPromptText">Save</span>
+          </button>
+          <button
+            id="copyEnhancedBtn"
+            type="button"
+            class="font-mono text-xs text-slate-200 hover:text-white border border-slate-500/70 hover:border-slate-300 bg-white/5 hover:bg-white/10 px-2.5 py-1 rounded transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnText">Copy</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Enhanced Prompt Output Area -->
+      <div class="bg-[#f4f5f7] p-4 sm:p-5 min-h-[140px]">
+        <pre id="enhancedOutput" class="font-mono text-xs sm:text-[13px] text-[#1e293b] whitespace-pre-wrap break-words leading-relaxed">1. Write a function that sorts an array in ascending order.
+2. If the programming language is not specified, ask which language to use before writing the code.
+3. Unless otherwise specified, assume the array contains numbers and use the language’s built-in sorting functionality with numeric ordering.
+4. Include a brief usage example and state whether the function modifies the original array or returns a new one.</pre>
+      </div>
+    </section>
+
+    <!-- Window 3: Try These Examples -->
+    <section class="bg-pageBg border border-borderDark rounded-lg overflow-hidden shadow-xs" aria-labelledby="examplesWindowTitle">
+      <div class="bg-windowHeader border-b border-borderDark px-3.5 py-2.5 flex items-center gap-3">
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+        </div>
+        <span id="examplesWindowTitle" class="font-mono text-xs font-medium text-[#1e293b]">Try These Examples</span>
+      </div>
+      <div class="p-4 flex flex-wrap gap-2.5 bg-[#f4f5f7]">
+        <button type="button" class="example-pill font-mono text-xs text-[#1e293b] bg-[#f4f5f7] hover:bg-white border border-borderDark rounded-md px-3.5 py-2 transition-colors cursor-pointer text-left" data-prompt="Write a blog post about AI">
+          Write a blog post about AI
+        </button>
+        <button type="button" class="example-pill font-mono text-xs text-[#1e293b] bg-[#f4f5f7] hover:bg-white border border-borderDark rounded-md px-3.5 py-2 transition-colors cursor-pointer text-left" data-prompt="Create a marketing email for my product">
+          Create a marketing email for my product
+        </button>
+        <button type="button" class="example-pill font-mono text-xs text-[#1e293b] bg-[#f4f5f7] hover:bg-white border border-borderDark rounded-md px-3.5 py-2 transition-colors cursor-pointer text-left" data-prompt="Help me with a cover letter">
+          Help me with a cover letter
+        </button>
+        <button type="button" class="example-pill font-mono text-xs text-[#1e293b] bg-[#f4f5f7] hover:bg-white border border-borderDark rounded-md px-3.5 py-2 transition-colors cursor-pointer text-left" data-prompt="Write code to sort an array">
+          Write code to sort an array
+        </button>
+      </div>
+    </section>
+
+    <!-- Window 4: Saved Prompts Library -->
+    <section class="bg-pageBg border border-borderDark rounded-lg overflow-hidden shadow-xs" aria-labelledby="savedWindowTitle">
+      <!-- Light macOS Window Header with Exports & NotebookLM -->
+      <div class="bg-windowHeader border-b border-borderDark px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+          </div>
+          <span id="savedWindowTitle" class="font-mono text-xs font-medium text-[#1e293b]">Saved Prompts</span>
+          <span id="savedCountBadge" class="font-mono text-[11px] bg-white border border-borderDark px-2 py-0.5 rounded-full text-slate-700">0</span>
+          <span id="storageModePill" class="font-mono text-[10px] text-slate-500 hidden sm:inline">Local</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            id="exportMdBtn"
+            type="button"
+            class="font-mono text-[11px] px-2.5 py-1 rounded border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer"
+            title="Export filtered prompts as Markdown"
+          >
+            .md
+          </button>
+          <button
+            id="exportJsonBtn"
+            type="button"
+            class="font-mono text-[11px] px-2.5 py-1 rounded border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer"
+            title="Export filtered prompts as JSON"
+          >
+            .json
+          </button>
+          <button
+            id="notebookLmBtn"
+            type="button"
+            class="font-mono text-[11px] px-2.5 py-1 rounded border border-borderDark bg-navyBtn hover:bg-[#1e263d] text-white transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            title="Save or Auto-Sync history to NotebookLM"
+          >
+            <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+            </svg>
+            <span>NotebookLM</span>
+            <span id="notebookAutoDot" class="hidden w-1.5 h-1.5 rounded-full bg-emerald-400" title="Google Docs Auto-Sync Active"></span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search, Favorites & Tag Filter Bar -->
+      <div class="p-3.5 sm:p-4 border-b border-borderDark/20 bg-[#f4f5f7] space-y-2.5">
+        <div class="flex flex-col sm:flex-row gap-2">
+          <div class="relative flex-1">
+            <svg class="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              id="searchSavedInput"
+              type="text"
+              placeholder="Search saved prompts or #tags..."
+              class="w-full bg-white border border-borderDark rounded-md pl-8 pr-3 py-2 font-mono text-xs text-[#1e293b] placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500/30"
+            />
+          </div>
+          <button
+            id="toggleFavoritesFilterBtn"
+            type="button"
+            class="font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer shrink-0"
+          >
+            ★ Favorites
+          </button>
+        </div>
+
+        <!-- Tag Pills Bar -->
+        <div id="tagFilterBar" class="hidden flex flex-wrap items-center gap-1.5 pt-0.5"></div>
+      </div>
+
+      <!-- Saved Prompts List -->
+      <div id="savedPromptsList" class="p-3.5 sm:p-4 bg-[#f4f5f7] space-y-3 max-h-[480px] overflow-y-auto">
+        <p class="font-mono text-xs text-slate-500 text-center py-6">
+          No saved prompts yet. Click "Enhance Prompt" to automatically save your prompt history here.
+        </p>
+      </div>
+    </section>
+
+    <!-- Window 5: How It Works -->
+    <section class="bg-pageBg border border-borderDark rounded-lg overflow-hidden shadow-xs" aria-labelledby="howItWorksTitle">
+      <div class="bg-windowHeader border-b border-borderDark px-3.5 py-2.5 flex items-center gap-3">
+        <div class="flex items-center gap-1.5" aria-hidden="true">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+          <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+        </div>
+        <span id="howItWorksTitle" class="font-mono text-xs font-medium text-[#1e293b]">How It Works</span>
+      </div>
+      <div class="p-4 sm:p-5 bg-[#f4f5f7] grid grid-cols-1 md:grid-cols-3 gap-5">
+        <div class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-slate-200 text-[#1e293b] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">1</span>
+          <div>
+            <h2 class="font-mono text-xs font-semibold text-[#0f172a]">Enter Your Prompt</h2>
+            <p class="font-mono text-[11px] text-slate-600 mt-1">Paste or type your original prompt</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-slate-200 text-[#1e293b] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">2</span>
+          <div>
+            <h2 class="font-mono text-xs font-semibold text-[#0f172a]">AI Enhancement</h2>
+            <p class="font-mono text-[11px] text-slate-600 mt-1">Our AI analyzes and improves your prompt</p>
+          </div>
+        </div>
+        <div class="flex items-start gap-3">
+          <span class="w-6 h-6 rounded-full bg-slate-200 text-[#1e293b] font-mono text-xs font-semibold flex items-center justify-center shrink-0 mt-0.5">3</span>
+          <div>
+            <h2 class="font-mono text-xs font-semibold text-[#0f172a]">Get Better Results</h2>
+            <p class="font-mono text-[11px] text-slate-600 mt-1">Use the enhanced prompt for improved AI outputs</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Send to NotebookLM Modal -->
+  <div id="notebookLmModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-[1px] flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="notebookLmModalTitle">
+    <div class="w-full max-w-2xl max-h-[90vh] flex flex-col bg-[#f4f5f7] border border-borderDark rounded-lg overflow-hidden shadow-xl">
+      <!-- Dark macOS Modal Header -->
+      <div class="bg-windowHeaderDark border-b border-borderDark px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1.5" aria-hidden="true">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#ef4444]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#f59e0b]"></span>
+            <span class="w-2.5 h-2.5 rounded-full bg-[#22c55e]"></span>
+          </div>
+          <span id="notebookLmModalTitle" class="font-mono text-xs font-medium text-white">Save History to NotebookLM</span>
+        </div>
+        <button id="closeNotebookLmModalBtn" type="button" class="font-mono text-xs text-slate-300 hover:text-white px-1.5 py-0.5 rounded cursor-pointer" aria-label="Close modal">✕</button>
+      </div>
+
+      <!-- Modal Tabs -->
+      <div class="bg-windowHeader border-b border-borderDark px-3.5 pt-2 flex items-center gap-2 shrink-0">
+        <button
+          id="tabAutoSyncBtn"
+          type="button"
+          class="font-mono text-xs px-3 py-1.5 rounded-t-md border-t border-x border-borderDark bg-[#f4f5f7] text-[#0f172a] font-semibold -mb-px cursor-pointer"
+        >
+          ⚡ Auto-Sync (Google Docs)
+        </button>
+        <button
+          id="tabManualExportBtn"
+          type="button"
+          class="font-mono text-xs px-3 py-1.5 rounded-t-md border-t border-x border-transparent text-slate-600 hover:text-[#0f172a] cursor-pointer"
+        >
+          Manual Copy / .txt
+        </button>
+      </div>
+
+      <!-- Modal Body (Scrollable) -->
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4">
+
+        <!-- Panel 1: Auto-Sync via Google Docs -->
+        <div id="panelAutoSync" class="space-y-4">
+          <div class="bg-white border border-borderDark rounded-md p-3.5 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 class="font-mono text-xs font-semibold text-[#0f172a]">Automatic Google Docs Sync</h3>
+                <p class="font-mono text-[11px] text-slate-600 mt-0.5">
+                  Automatically appends every enhanced prompt to a Google Doc linked to your NotebookLM.
+                </p>
+              </div>
+              <label class="inline-flex items-center gap-2 font-mono text-xs font-medium text-[#1e293b] cursor-pointer select-none">
+                <input id="gdocsAutoSyncToggle" type="checkbox" class="w-4 h-4 accent-[#141928] rounded cursor-pointer" />
+                <span>Auto-Sync</span>
+              </label>
+            </div>
+
+            <div class="space-y-1.5">
+              <label for="gdocsWebhookInput" class="block font-mono text-[11px] font-medium text-slate-700">
+                Google Apps Script Web App URL
+              </label>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <input
+                  id="gdocsWebhookInput"
+                  type="url"
+                  placeholder="https://script.google.com/macros/s/.../exec"
+                  class="flex-1 bg-[#f4f5f7] border border-borderDark rounded-md px-3 py-2 font-mono text-xs text-[#1e293b] placeholder-slate-400 focus:outline-none focus:bg-white focus:ring-2 focus:ring-blue-500/30"
+                />
+                <button
+                  id="saveWebhookBtn"
+                  type="button"
+                  class="font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-navyBtn hover:bg-[#1e263d] text-white transition-colors cursor-pointer shrink-0"
+                >
+                  Save URL
+                </button>
+              </div>
+            </div>
+
+            <!-- Sync Action Buttons -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+              <span id="gdocsSyncFeedback" class="font-mono text-[11px] text-slate-500">Not configured yet</span>
+              <div class="flex flex-wrap items-center gap-2">
+                <a
+                  id="openGDocLink"
+                  href="#"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="hidden font-mono text-[11px] px-3 py-1.5 rounded-md border border-blue-600 bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors cursor-pointer"
+                >
+                  Open Google Doc ↗
+                </a>
+                <button
+                  id="verifyInTabBtn"
+                  type="button"
+                  class="font-mono text-[11px] px-3 py-1.5 rounded-md border border-blue-600/70 bg-blue-50 hover:bg-blue-100 text-blue-700 transition-colors cursor-pointer"
+                  title="Opens your Apps Script URL in a new tab to create/open your Google Doc directly"
+                >
+                  Verify &amp; Open Doc ↗
+                </button>
+                <button
+                  id="testWebhookBtn"
+                  type="button"
+                  class="font-mono text-[11px] px-3 py-1.5 rounded-md border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer"
+                >
+                  Test Connection
+                </button>
+                <button
+                  id="syncAllToDocsBtn"
+                  type="button"
+                  class="font-mono text-[11px] px-3 py-1.5 rounded-md border border-borderDark bg-emerald-700 hover:bg-emerald-800 text-white transition-colors cursor-pointer"
+                >
+                  Sync All History Now
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1-Time Setup Instructions -->
+          <div class="bg-white border border-borderDark rounded-md p-3.5 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h4 class="font-mono text-xs font-semibold text-[#0f172a]">One-Time Setup (2 mins, 100% Free)</h4>
+              <button
+                id="copyAppsScriptBtn"
+                type="button"
+                class="font-mono text-[11px] px-2.5 py-1 rounded border border-borderDark bg-[#f4f5f7] hover:bg-slate-200 text-[#1e293b] transition-colors cursor-pointer"
+              >
+                Copy Apps Script
+              </button>
+            </div>
+            <ol class="font-mono text-[11px] text-slate-700 space-y-1.5 list-decimal list-inside leading-relaxed">
+              <li>Open <a href="https://script.new" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline hover:text-blue-800">script.new</a>, delete the default code, and paste the script below.</li>
+              <li>Click <strong>Deploy → New deployment → Web app</strong>.</li>
+              <li>Set <em>Execute as</em>: <strong>Me</strong>, and <em>Who has access</em>: <strong>Anyone</strong>, then click <strong>Deploy</strong>.</li>
+              <li>Copy the <strong>Web App URL</strong>, paste it above, and enable <strong>Auto-Sync</strong>.</li>
+              <li>In <a href="https://notebooklm.google.com/" target="_blank" rel="noopener noreferrer" class="text-blue-600 underline hover:text-blue-800">NotebookLM</a>, add the auto-created Google Doc <strong>"LLM Prompt Enhancer History"</strong> from Google Drive. Whenever you want fresh prompts in NotebookLM, click <strong>Sync with Google Drive</strong>.</li>
+            </ol>
+            <pre id="appsScriptCodePreview" class="bg-[#1e293b] text-slate-100 rounded-md p-3 font-mono text-[10px] leading-relaxed overflow-x-auto max-h-44"></pre>
+          </div>
+        </div>
+
+        <!-- Panel 2: Manual Copy / Download .txt -->
+        <div id="panelManualExport" class="hidden space-y-4">
+          <div class="bg-white border border-borderDark rounded-md p-3 font-mono text-[11px] text-slate-700 space-y-1.5 leading-relaxed">
+            <p class="font-semibold text-[#0f172a]">Quick 3-step manual import into NotebookLM:</p>
+            <p>1. Click <strong>Copy &amp; Open NotebookLM</strong> below (or download the <code>.txt</code> file).</p>
+            <p>2. Inside your notebook, click <strong>Add sources</strong> → choose <strong>Copied text</strong> (or <strong>Upload files</strong>).</p>
+            <p>3. Paste your prompt history and click <strong>Insert</strong> to chat with and search your library in NotebookLM.</p>
+          </div>
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between font-mono text-[11px] text-slate-600">
+              <span>NotebookLM Source Preview</span>
+              <span id="notebookLmCountLabel">0 prompts</span>
+            </div>
+            <textarea
+              id="notebookLmPreview"
+              readonly
+              rows="8"
+              class="w-full bg-white border border-borderDark rounded-md p-3 font-mono text-[11px] text-[#1e293b] leading-relaxed focus:outline-none resize-y"
+            ></textarea>
+          </div>
+
+          <!-- Action Buttons -->
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-2 pt-1">
+            <button
+              id="downloadNotebookTxtBtn"
+              type="button"
+              class="font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download .txt Source</span>
+            </button>
+            <button
+              id="copyAndOpenNotebookBtn"
+              type="button"
+              class="font-mono text-xs px-4 py-2 rounded-md border border-borderDark bg-navyBtn hover:bg-[#1e263d] text-white transition-colors cursor-pointer flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path>
+                <polyline points="15 3 21 3 21 9"></polyline>
+                <line x1="10" y1="14" x2="21" y2="3"></line>
+              </svg>
+              <span id="copyAndOpenNotebookBtnText">Copy &amp; Open NotebookLM</span>
+            </button>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js';
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js';
+    import {
+      getFirestore,
+      collection,
+      addDoc,
+      deleteDoc,
+      updateDoc,
+      doc,
+      onSnapshot,
+      query,
+      orderBy,
+    } from 'https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js';
+
+    // --- Configuration & State ---
+    const API_SETTINGS_STORAGE_KEY = 'llm_prompt_enhancer_api_settings_v1';
+    let apiKey = ''; // Gemini API key (runtime-injected or entered in the AI Engine panel)
+    const DEFAULT_MODEL = 'gemini-3.5-flash-lite';
+    let apiModel = DEFAULT_MODEL;
+    try {
+      const saved = JSON.parse(localStorage.getItem(API_SETTINGS_STORAGE_KEY) || '{}');
+      if (saved.apiKey) apiKey = saved.apiKey;
+      // Older default (gemini-2.5-flash) is no longer offered to new users – migrate it
+      if (saved.model && saved.model !== 'gemini-2.5-flash') apiModel = saved.model;
+    } catch { /* ignore */ }
+    const appId = typeof __app_id !== 'undefined' ? __app_id : 'llm-prompt-enhancer';
+    const LOCAL_STORAGE_KEY = 'llm_prompt_enhancer_saved_prompts_v1';
+    const GDOCS_SYNC_STORAGE_KEY = 'llm_prompt_enhancer_gdocs_sync_v1';
+
+    let db = null;
+    let auth = null;
+    let currentUser = null;
+    let unsubscribePrompts = null;
+
+    const state = {
+      isLoading: false,
+      savedPrompts: [],
+      searchQuery: '',
+      favoritesOnly: false,
+      selectedTag: null,
+      addingTagId: null,
+      expandedIds: new Set(),
+      cloudReady: false,
+      gdocsWebhookUrl: '',
+      gdocsAutoSync: false,
+      gdocsDocUrl: '',
+      notebookModalTab: 'auto',
+    };
+
+    // Ready-to-deploy Google Apps Script for auto-appending prompts to a Google Doc
+    const APPS_SCRIPT_TEMPLATE = `function getOrCreatePromptDoc() {
+  var props = PropertiesService.getScriptProperties();
+  var docId = props.getProperty('PROMPT_DOC_ID');
+  var doc = null;
+
+  if (docId) {
+    try {
+      doc = DocumentApp.openById(docId);
+    } catch (err) {
+      doc = null;
+    }
+  }
+
+  if (!doc) {
+    doc = DocumentApp.create('LLM Prompt Enhancer History');
+    props.setProperty('PROMPT_DOC_ID', doc.getId());
+    var initBody = doc.getBody();
+    initBody.appendParagraph('LLM PROMPT ENHANCER — SAVED PROMPT HISTORY')
+      .setHeading(DocumentApp.ParagraphHeading.TITLE);
+    initBody.appendParagraph('Auto-synced from LLM Prompt Enhancer. Link this doc in NotebookLM and click "Sync with Google Drive" whenever you want to pull updates.');
+    initBody.appendHorizontalRule();
+    doc.saveAndClose();
+    doc = DocumentApp.openById(doc.getId());
+  }
+
+  return doc;
+}
+
+function doGet(e) {
+  try {
+    var doc = getOrCreatePromptDoc();
+    if (e && e.parameter && e.parameter.format === 'json') {
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        message: 'Connected to LLM Prompt Enhancer History',
+        docUrl: doc.getUrl()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+    var html = '<div style="font-family:monospace;padding:32px;max-width:600px;margin:40px auto;border:1px solid #1e2433;border-radius:8px;background:#f4f5f7;">'
+      + '<h2 style="margin-top:0;color:#0f172a;">✅ Google Docs Auto-Sync Connected!</h2>'
+      + '<p style="color:#334155;">Your prompt history document is ready in Google Drive:</p>'
+      + '<p style="margin:20px 0;"><a href="' + doc.getUrl() + '" target="_blank" rel="noopener noreferrer" style="display:inline-block;padding:10px 16px;background:#141928;color:#fff;text-decoration:none;border-radius:6px;">Open "LLM Prompt Enhancer History" ↗</a></p>'
+      + '<p style="font-size:12px;color:#64748b;">Doc URL: ' + doc.getUrl() + '</p>'
+      + '</div>';
+    return HtmlService.createHtmlOutput(html).setTitle('LLM Prompt Enhancer — Connected');
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}
+
+function doPost(e) {
+  try {
+    var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
+    var payload = JSON.parse(raw);
+    var doc = getOrCreatePromptDoc();
+    var body = doc.getBody();
+
+    if (payload.action === 'test') {
+      body.appendParagraph('[Connection Verified] ' + new Date().toLocaleString());
+      doc.saveAndClose();
+      return ContentService.createTextOutput(JSON.stringify({
+        status: 'ok',
+        docUrl: doc.getUrl()
+      })).setMimeType(ContentService.MimeType.JSON);
+    }
+
+    var items = Array.isArray(payload.items) ? payload.items : [];
+    items.forEach(function(item) {
+      var dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString() : new Date().toLocaleString();
+      var tagsStr = (item.tags && item.tags.length) ? item.tags.map(function(t){ return '#' + t; }).join(' ') : 'None';
+
+      body.appendParagraph('Prompt (' + dateStr + ')' + (item.isFavorite ? ' ★' : ''))
+        .setHeading(DocumentApp.ParagraphHeading.HEADING2);
+      body.appendParagraph('Tags: ' + tagsStr);
+      body.appendParagraph('Original Input: ' + (item.originalPrompt || ''));
+      body.appendParagraph('Enhanced Prompt:');
+      body.appendParagraph(item.enhancedPrompt || '');
+      body.appendHorizontalRule();
+    });
+
+    doc.saveAndClose();
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'ok',
+      count: items.length,
+      docUrl: doc.getUrl()
+    })).setMimeType(ContentService.MimeType.JSON);
+  } catch (error) {
+    return ContentService.createTextOutput(JSON.stringify({
+      status: 'error',
+      message: error.toString()
+    })).setMimeType(ContentService.MimeType.JSON);
+  }
+}`;
+
+    // --- DOM References ---
+    const statusBanner = document.getElementById('statusBanner');
+    const statusBannerText = document.getElementById('statusBannerText');
+    const dismissBannerBtn = document.getElementById('dismissBannerBtn');
+
+    const promptInput = document.getElementById('promptInput');
+    const charCount = document.getElementById('charCount');
+    const clearInputBtn = document.getElementById('clearInputBtn');
+    const enhanceBtn = document.getElementById('enhanceBtn');
+    const enhanceBtnText = document.getElementById('enhanceBtnText');
+    const enhanceSparkleIcon = document.getElementById('enhanceSparkleIcon');
+    const enhanceSpinnerIcon = document.getElementById('enhanceSpinnerIcon');
+
+    const enhancedOutput = document.getElementById('enhancedOutput');
+    const saveCurrentPromptBtn = document.getElementById('saveCurrentPromptBtn');
+    const saveCurrentPromptText = document.getElementById('saveCurrentPromptText');
+    const copyEnhancedBtn = document.getElementById('copyEnhancedBtn');
+    const copyBtnText = document.getElementById('copyBtnText');
+
+    const savedCountBadge = document.getElementById('savedCountBadge');
+    const storageModePill = document.getElementById('storageModePill');
+    const searchSavedInput = document.getElementById('searchSavedInput');
+    const toggleFavoritesFilterBtn = document.getElementById('toggleFavoritesFilterBtn');
+    const tagFilterBar = document.getElementById('tagFilterBar');
+    const savedPromptsList = document.getElementById('savedPromptsList');
+
+    const exportMdBtn = document.getElementById('exportMdBtn');
+    const exportJsonBtn = document.getElementById('exportJsonBtn');
+    const notebookLmBtn = document.getElementById('notebookLmBtn');
+    const notebookAutoDot = document.getElementById('notebookAutoDot');
+
+    const notebookLmModal = document.getElementById('notebookLmModal');
+    const closeNotebookLmModalBtn = document.getElementById('closeNotebookLmModalBtn');
+    const tabAutoSyncBtn = document.getElementById('tabAutoSyncBtn');
+    const tabManualExportBtn = document.getElementById('tabManualExportBtn');
+    const panelAutoSync = document.getElementById('panelAutoSync');
+    const panelManualExport = document.getElementById('panelManualExport');
+
+    const gdocsAutoSyncToggle = document.getElementById('gdocsAutoSyncToggle');
+    const gdocsWebhookInput = document.getElementById('gdocsWebhookInput');
+    const saveWebhookBtn = document.getElementById('saveWebhookBtn');
+    const gdocsSyncFeedback = document.getElementById('gdocsSyncFeedback');
+    const openGDocLink = document.getElementById('openGDocLink');
+    const verifyInTabBtn = document.getElementById('verifyInTabBtn');
+    const testWebhookBtn = document.getElementById('testWebhookBtn');
+    const syncAllToDocsBtn = document.getElementById('syncAllToDocsBtn');
+    const copyAppsScriptBtn = document.getElementById('copyAppsScriptBtn');
+    const appsScriptCodePreview = document.getElementById('appsScriptCodePreview');
+
+    const notebookLmPreview = document.getElementById('notebookLmPreview');
+    const notebookLmCountLabel = document.getElementById('notebookLmCountLabel');
+    const downloadNotebookTxtBtn = document.getElementById('downloadNotebookTxtBtn');
+    const copyAndOpenNotebookBtn = document.getElementById('copyAndOpenNotebookBtn');
+    const copyAndOpenNotebookBtnText = document.getElementById('copyAndOpenNotebookBtnText');
+
+    // --- Utility Helpers ---
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function copyTextToClipboard(text) {
+      try {
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = text;
+        tempTextarea.setAttribute('readonly', '');
+        tempTextarea.style.position = 'fixed';
+        tempTextarea.style.opacity = '0';
+        tempTextarea.style.left = '-9999px';
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        const copied = document.execCommand('copy');
+        document.body.removeChild(tempTextarea);
+        return copied;
+      } catch {
+        return false;
+      }
+    }
+
+    function triggerFileDownload(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function showBanner(message, type = 'info') {
+      statusBannerText.textContent = message;
+      statusBanner.className = 'rounded-lg border px-4 py-2.5 font-mono text-xs flex items-center justify-between gap-3';
+      if (type === 'error') {
+        statusBanner.classList.add('bg-red-50', 'border-red-300', 'text-red-800');
+      } else if (type === 'warning') {
+        statusBanner.classList.add('bg-amber-50', 'border-amber-300', 'text-amber-900');
+      } else if (type === 'success') {
+        statusBanner.classList.add('bg-emerald-50', 'border-emerald-300', 'text-emerald-900');
+      } else {
+        statusBanner.classList.add('bg-white', 'border-borderDark', 'text-[#1e293b]');
+      }
+      statusBanner.classList.remove('hidden');
+    }
+
+    function hideBanner() {
+      statusBanner.classList.add('hidden');
+    }
+
+    function updateCharCount() {
+      const count = promptInput.value.length;
+      charCount.textContent = `${count.toLocaleString()} / 4,000`;
+    }
+
+    function setLoading(loading) {
+      state.isLoading = loading;
+      enhanceBtn.disabled = loading;
+      enhanceSparkleIcon.classList.toggle('hidden', loading);
+      enhanceSpinnerIcon.classList.toggle('hidden', !loading);
+      enhanceBtnText.textContent = loading ? 'Enhancing Prompt...' : 'Enhance Prompt';
+    }
+
+    function autoDetectTags(text) {
+      const lower = (text || '').toLowerCase();
+      const tags = [];
+      if (/\b(code|function|array|sort|python|javascript|sql|api|bug|debug|html|css|react|algorithm)\b/.test(lower)) {
+        tags.push('Coding');
+      }
+      if (/\b(blog|article|essay|story|write|post|draft|summary|outline)\b/.test(lower)) {
+        tags.push('Writing');
+      }
+      if (/\b(marketing|email|campaign|ad|sales|product|copy|brand|newsletter|seo)\b/.test(lower)) {
+        tags.push('Marketing');
+      }
+      if (/\b(cover letter|resume|cv|interview|job|career|linkedin)\b/.test(lower)) {
+        tags.push('Career');
+      }
+      if (/\b(analyze|analysis|data|report|compare|strategy|research|metrics)\b/.test(lower)) {
+        tags.push('Analysis');
+      }
+      if (tags.length === 0) {
+        tags.push('General');
+      }
+      return tags;
+    }
+
+    function normalizeTag(raw) {
+      return String(raw || '')
+        .trim()
+        .replace(/^#+/, '')
+        .replace(/\s+/g, '-')
+        .slice(0, 24);
+    }
+
+    // --- AI Prompt Enhancement (Gemini API + Built-in Fallback) ---
+    function buildFallbackEnhancement(rawPrompt) {
+      const trimmed = rawPrompt.trim();
+      const lower = trimmed.toLowerCase();
+
+      if (lower.includes('sort') && lower.includes('array')) {
+        return [
+          '1. Write a clean, well-commented function that sorts an array in ascending order.',
+          '2. If the programming language is not specified, ask which language to use before writing the code.',
+          '3. Unless otherwise specified, assume the array contains numbers and use the language’s built-in sorting functionality with proper numeric comparison.',
+          '4. Include a brief usage example, explain the time/space complexity, and state whether the function mutates the original array or returns a new one.',
+        ].join('\n');
+      }
+
+      return [
+        `1. Role & Goal: Act as a subject-matter expert and fulfill the following request with clarity and depth: "${trimmed}".`,
+        '2. Context & Assumptions: If critical details (such as audience, tone, format, or constraints) are missing, briefly state your assumptions before answering.',
+        '3. Structure & Output Format: Organize the response logically using clear headings, concise bullet points, or step-by-step sections for easy readability.',
+        '4. Quality Bar: Provide concrete examples, avoid generic filler, and include actionable next steps or edge-case considerations where relevant.',
+      ].join('\n');
+    }
+
+    async function enhancePromptWithAI(rawPrompt) {
+      if (!apiKey) {
+        await new Promise((r) => setTimeout(r, 450));
+        return buildFallbackEnhancement(rawPrompt);
+      }
+
+      const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(apiModel)}:generateContent`;
+      const systemInstruction = [
+        'You are an expert prompt engineer. Rewrite the user\'s rough prompt into a detailed, domain-specific prompt that another LLM can answer well.',
+        'Process: (1) Identify the domain, the user\'s real goal, and the persona they are writing from. (2) Infer sensible defaults for anything missing (time range, benchmarks, audience, depth) and make them explicit.',
+        'The enhanced prompt must: start with a specific expert role suited to the domain (e.g. "Act as a forex macroeconomic analyst"); define the scope precisely; list numbered, concrete deliverables tailored to the topic (name the relevant concepts, indicators, data sources, comparisons, or frameworks an expert would use); specify the output format (tables, timelines, sections) where useful; and add quality guardrails such as separating facts from interpretation, stating uncertainty, and not inventing figures.',
+        'Preserve every requirement from the original request and its wording of intent. Do not answer the prompt yourself. Do not use generic filler like "act as a subject-matter expert".',
+        'Return ONLY the enhanced prompt as plain text with no preamble, no markdown fences, and no bold markers (**).',
+      ].join('\n');
+
+      let lastError = null;
+      for (let attempt = 0; attempt < 3; attempt++) {
+        try {
+          const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+            body: JSON.stringify({
+              systemInstruction: { parts: [{ text: systemInstruction }] },
+              contents: [{ role: 'user', parts: [{ text: rawPrompt }] }],
+              generationConfig: { temperature: 0.7, maxOutputTokens: 2048 },
+            }),
+          });
+
+          if (!response.ok) {
+            let detail = '';
+            try { detail = (await response.json())?.error?.message || ''; } catch { /* ignore */ }
+            const err = new Error(`API error (${response.status})${detail ? ': ' + detail : ''}`);
+            err.status = response.status;
+            throw err;
+          }
+
+          const data = await response.json();
+          const text = data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
+          if (text) return text;
+          throw new Error('Empty AI response');
+        } catch (err) {
+          lastError = err;
+          // Don't retry on auth/model errors – they won't fix themselves
+          if (err.status && err.status >= 400 && err.status < 500 && err.status !== 429) break;
+          if (attempt < 2) {
+            await new Promise((r) => setTimeout(r, Math.pow(2, attempt) * 600));
+          }
+        }
+      }
+
+      console.warn('Falling back to local prompt enhancer:', lastError);
+      showBanner(`AI call failed (${lastError?.message || 'unknown error'}). Showing basic template result instead.`, 'error');
+      return buildFallbackEnhancement(rawPrompt);
+    }
+
+    // --- AI Engine settings panel ---
+    const apiKeyInput = document.getElementById('apiKeyInput');
+    const modelInput = document.getElementById('modelInput');
+    const saveApiKeyBtn = document.getElementById('saveApiKeyBtn');
+    const clearApiKeyBtn = document.getElementById('clearApiKeyBtn');
+    const aiModePill = document.getElementById('aiModePill');
+
+    function renderAiMode() {
+      apiKeyInput.value = apiKey;
+      modelInput.value = apiModel;
+      if (apiKey) {
+        aiModePill.textContent = `AI mode: ${apiModel}`;
+        aiModePill.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full border border-emerald-400 bg-emerald-50 text-emerald-800';
+      } else {
+        aiModePill.textContent = 'Template mode (no API key)';
+        aiModePill.className = 'font-mono text-[10px] px-2 py-0.5 rounded-full border border-amber-400 bg-amber-50 text-amber-800';
+      }
+    }
+
+    saveApiKeyBtn.addEventListener('click', () => {
+      apiKey = apiKeyInput.value.trim();
+      apiModel = modelInput.value.trim() || DEFAULT_MODEL;
+      try {
+        localStorage.setItem(API_SETTINGS_STORAGE_KEY, JSON.stringify({ apiKey, model: apiModel }));
+      } catch { /* ignore */ }
+      renderAiMode();
+      showBanner(apiKey ? 'AI engine enabled. Prompts will now be rewritten by Gemini.' : 'No key entered – using template mode.', apiKey ? 'success' : 'warning');
+    });
+
+    clearApiKeyBtn.addEventListener('click', () => {
+      apiKey = '';
+      try { localStorage.removeItem(API_SETTINGS_STORAGE_KEY); } catch { /* ignore */ }
+      apiModel = DEFAULT_MODEL;
+      renderAiMode();
+      showBanner('API key removed. Using template mode.', 'info');
+    });
+
+    renderAiMode();
+
+    // --- Storage: Cloud (Firestore) + Local Fallback ---
+    function loadFromLocalStorage() {
+      try {
+        const raw = localStorage.getItem(LOCAL_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        state.savedPrompts = Array.isArray(parsed) ? parsed : [];
+      } catch {
+        state.savedPrompts = [];
+      }
+      renderSavedPrompts();
+    }
+
+    function persistToLocalStorage() {
+      try {
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(state.savedPrompts));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+
+    async function initCloudStorage() {
+      loadFromLocalStorage();
+
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+          storageModePill.textContent = 'Local';
+          return;
+        }
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          currentUser = user;
+          if (!user) return;
+          state.cloudReady = true;
+          storageModePill.textContent = 'Cloud';
+
+          const promptsCol = collection(db, 'artifacts', appId, 'users', user.uid, 'saved_prompts');
+          const q = query(promptsCol, orderBy('createdAt', 'desc'));
+          if (unsubscribePrompts) unsubscribePrompts();
+          unsubscribePrompts = onSnapshot(
+            q,
+            (snapshot) => {
+              state.savedPrompts = snapshot.docs.map((d) => ({
+                id: d.id,
+                ...d.data(),
+              }));
+              persistToLocalStorage();
+              renderSavedPrompts();
+            },
+            () => {
+              state.cloudReady = false;
+              storageModePill.textContent = 'Local';
+            }
+          );
+        });
+      } catch {
+        state.cloudReady = false;
+        storageModePill.textContent = 'Local';
+      }
+    }
+
+    async function savePromptToLibrary(originalPrompt, enhancedPrompt) {
+      const cleanOriginal = (originalPrompt || '').trim();
+      const cleanEnhanced = (enhancedPrompt || '').trim();
+      if (!cleanOriginal || !cleanEnhanced) return false;
+
+      const entry = {
+        originalPrompt: cleanOriginal,
+        enhancedPrompt: cleanEnhanced,
+        tags: autoDetectTags(`${cleanOriginal} ${cleanEnhanced}`),
+        isFavorite: false,
+        createdAt: Date.now(),
+      };
+
+      if (state.cloudReady && db && currentUser) {
+        try {
+          const promptsCol = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'saved_prompts');
+          await addDoc(promptsCol, entry);
+          syncPromptToGoogleDocs(entry);
+          return true;
+        } catch {
+          showBanner('Cloud save failed. Saved locally instead.', 'warning');
+        }
+      }
+
+      const localEntry = {
+        id: `local-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        ...entry,
+      };
+      state.savedPrompts.unshift(localEntry);
+      persistToLocalStorage();
+      renderSavedPrompts();
+      syncPromptToGoogleDocs(entry);
+      return true;
+    }
+
+    async function toggleFavoritePrompt(id) {
+      const target = state.savedPrompts.find((p) => p.id === id);
+      if (!target) return;
+      const nextFav = !target.isFavorite;
+
+      if (state.cloudReady && db && currentUser && !id.startsWith('local-')) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saved_prompts', id);
+          await updateDoc(ref, { isFavorite: nextFav });
+          return;
+        } catch {
+          // Fall through to local update
+        }
+      }
+
+      target.isFavorite = nextFav;
+      persistToLocalStorage();
+      renderSavedPrompts();
+    }
+
+    async function updatePromptTags(id, nextTags) {
+      const target = state.savedPrompts.find((p) => p.id === id);
+      if (!target) return;
+
+      if (state.cloudReady && db && currentUser && !id.startsWith('local-')) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saved_prompts', id);
+          await updateDoc(ref, { tags: nextTags });
+          return;
+        } catch {
+          // Fall through to local update
+        }
+      }
+
+      target.tags = nextTags;
+      persistToLocalStorage();
+      renderSavedPrompts();
+    }
+
+    async function deleteSavedPrompt(id) {
+      if (state.cloudReady && db && currentUser && !id.startsWith('local-')) {
+        try {
+          const ref = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'saved_prompts', id);
+          await deleteDoc(ref);
+          return;
+        } catch {
+          // Fall through to local delete
+        }
+      }
+
+      state.savedPrompts = state.savedPrompts.filter((p) => p.id !== id);
+      persistToLocalStorage();
+      renderSavedPrompts();
+    }
+
+    // --- Filtering & Rendering Saved Prompts ---
+    function getFilteredPrompts() {
+      const q = state.searchQuery.trim().toLowerCase();
+      return state.savedPrompts.filter((item) => {
+        if (state.favoritesOnly && !item.isFavorite) return false;
+        const tags = Array.isArray(item.tags) ? item.tags : [];
+        if (state.selectedTag && !tags.includes(state.selectedTag)) return false;
+        if (!q) return true;
+
+        const cleanQ = q.startsWith('#') ? q.slice(1) : q;
+        const inOriginal = (item.originalPrompt || '').toLowerCase().includes(q);
+        const inEnhanced = (item.enhancedPrompt || '').toLowerCase().includes(q);
+        const inTags = tags.some((t) => t.toLowerCase().includes(cleanQ));
+        return inOriginal || inEnhanced || inTags;
+      });
+    }
+
+    function updateFilterButtons() {
+      if (state.favoritesOnly) {
+        toggleFavoritesFilterBtn.className = 'font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-navyBtn text-white transition-colors cursor-pointer shrink-0';
+      } else {
+        toggleFavoritesFilterBtn.className = 'font-mono text-xs px-3.5 py-2 rounded-md border border-borderDark bg-white hover:bg-slate-100 text-[#1e293b] transition-colors cursor-pointer shrink-0';
+      }
+    }
+
+    function renderTagFilterBar() {
+      const tagCounts = new Map();
+      state.savedPrompts.forEach((p) => {
+        (Array.isArray(p.tags) ? p.tags : []).forEach((t) => {
+          tagCounts.set(t, (tagCounts.get(t) || 0) + 1);
+        });
+      });
+
+      if (tagCounts.size === 0) {
+        tagFilterBar.classList.add('hidden');
+        tagFilterBar.innerHTML = '';
+        return;
+      }
+
+      tagFilterBar.classList.remove('hidden');
+      const sortedTags = Array.from(tagCounts.entries()).sort((a, b) => b[1] - a[1]);
+
+      const allActive = !state.selectedTag;
+      let html = `<button type="button" data-filter-tag="" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-borderDark transition-colors cursor-pointer ${
+        allActive ? 'bg-navyBtn text-white' : 'bg-white text-slate-700 hover:bg-slate-100'
+      }">All</button>`;
+
+      sortedTags.forEach(([tag, count]) => {
+        const isActive = state.selectedTag === tag;
+        html += `<button type="button" data-filter-tag="${escapeHtml(tag)}" class="font-mono text-[11px] px-2.5 py-1 rounded-full border border-borderDark transition-colors cursor-pointer ${
+          isActive ? 'bg-navyBtn text-white' : 'bg-white text-slate-700 hover:bg-slate-100'
+        }">#${escapeHtml(tag)} <span class="opacity-70">(${count})</span></button>`;
+      });
+
+      tagFilterBar.innerHTML = html;
+    }
+
+    function renderSavedPrompts() {
+      const filtered = getFilteredPrompts();
+      savedCountBadge.textContent = String(state.savedPrompts.length);
+      renderTagFilterBar();
+
+      if (state.savedPrompts.length === 0) {
+        savedPromptsList.innerHTML = `
+          <p class="font-mono text-xs text-slate-500 text-center py-6">
+            No saved prompts yet. Click "Enhance Prompt" to automatically save your prompt history here.
+          </p>
+        `;
+        return;
+      }
+
+      if (filtered.length === 0) {
+        savedPromptsList.innerHTML = `
+          <p class="font-mono text-xs text-slate-500 text-center py-6">
+            No saved prompts match your current search or filter.
+          </p>
+        `;
+        return;
+      }
+
+      savedPromptsList.innerHTML = filtered
+        .map((item) => {
+          const dateLabel = item.createdAt
+            ? new Date(item.createdAt).toLocaleString(undefined, {
+                month: 'short',
+                day: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit',
+              })
+            : 'Saved';
+          const tags = Array.isArray(item.tags) ? item.tags : [];
+          const isExpanded = state.expandedIds.has(item.id);
+          const isAddingTag = state.addingTagId === item.id;
+
+          const tagsHtml = tags
+            .map(
+              (tag) => `
+              <span class="inline-flex items-center gap-1 font-mono text-[10px] bg-[#f4f5f7] border border-borderDark/40 text-slate-700 px-2 py-0.5 rounded-full">
+                <button type="button" data-action="filter-tag" data-tag="${escapeHtml(tag)}" class="hover:underline cursor-pointer">#${escapeHtml(tag)}</button>
+                <button type="button" data-action="remove-tag" data-id="${escapeHtml(item.id)}" data-tag="${escapeHtml(tag)}" class="text-slate-400 hover:text-red-600 cursor-pointer" aria-label="Remove tag ${escapeHtml(tag)}">×</button>
+              </span>`
+            )
+            .join('');
+
+          const addTagControl = isAddingTag
+            ? `<form data-action="submit-tag" data-id="${escapeHtml(item.id)}" class="inline-flex items-center gap-1">
+                 <input type="text" name="newTag" placeholder="tag..." maxlength="24" autofocus class="w-24 bg-white border border-borderDark rounded px-1.5 py-0.5 font-mono text-[10px] focus:outline-none" />
+                 <button type="submit" class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-navyBtn text-white cursor-pointer">Add</button>
+                 <button type="button" data-action="cancel-tag" class="font-mono text-[10px] px-1 text-slate-500 hover:text-slate-800 cursor-pointer">✕</button>
+               </form>`
+            : `<button type="button" data-action="start-add-tag" data-id="${escapeHtml(item.id)}" class="font-mono text-[10px] text-slate-500 hover:text-[#0f172a] border border-dashed border-slate-400 px-2 py-0.5 rounded-full cursor-pointer">+ Tag</button>`;
+
+          return `
+            <article class="bg-white border border-borderDark rounded-md p-3.5 space-y-2.5">
+              <div class="flex flex-wrap items-start justify-between gap-2">
+                <div class="min-w-0 flex-1">
+                  <div class="font-mono text-[10px] text-slate-500">${escapeHtml(dateLabel)}</div>
+                  <h3 class="font-mono text-xs font-semibold text-[#0f172a] mt-0.5 break-words">${escapeHtml(item.originalPrompt)}</h3>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="favorite" data-id="${escapeHtml(item.id)}" class="font-mono text-xs px-2 py-1 rounded border border-borderDark/30 hover:bg-slate-100 cursor-pointer ${
+                    item.isFavorite ? 'text-amber-500' : 'text-slate-400'
+                  }" title="${item.isFavorite ? 'Remove favorite' : 'Star favorite'}">★</button>
+                  <button type="button" data-action="load" data-id="${escapeHtml(item.id)}" class="font-mono text-[11px] px-2 py-1 rounded border border-borderDark/30 hover:bg-slate-100 text-[#1e293b] cursor-pointer">Load</button>
+                  <button type="button" data-action="copy" data-id="${escapeHtml(item.id)}" class="font-mono text-[11px] px-2 py-1 rounded border border-borderDark/30 hover:bg-slate-100 text-[#1e293b] cursor-pointer">Copy</button>
+                  <button type="button" data-action="delete" data-id="${escapeHtml(item.id)}" class="font-mono text-[11px] px-2 py-1 rounded border border-borderDark/30 hover:bg-red-50 hover:text-red-700 text-slate-500 cursor-pointer">Delete</button>
+                </div>
+              </div>
+
+              <div class="bg-[#f4f5f7] border border-borderDark/20 rounded p-2.5">
+                <pre class="font-mono text-[11px] text-slate-700 whitespace-pre-wrap break-words leading-relaxed ${
+                  isExpanded ? '' : 'line-clamp-3'
+                }">${escapeHtml(item.enhancedPrompt)}</pre>
+                <button type="button" data-action="toggle-expand" data-id="${escapeHtml(item.id)}" class="font-mono text-[10px] text-blue-600 hover:underline mt-1.5 cursor-pointer">
+                  ${isExpanded ? 'Show less' : 'Show full prompt'}
+                </button>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
+                ${tagsHtml}
+                ${addTagControl}
+              </div>
+            </article>
+          `;
+        })
+        .join('');
+    }
+
+    // --- Export Formatters (Markdown, JSON, NotebookLM) ---
+    function buildMarkdownExport(items) {
+      const lines = [
+        '# LLM Prompt Enhancer — Saved Prompts',
+        `Exported on ${new Date().toLocaleString()} (${items.length} prompt${items.length === 1 ? '' : 's'})`,
+        '',
+      ];
+      items.forEach((item, idx) => {
+        const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Unknown date';
+        const tagsStr = (item.tags || []).map((t) => `#${t}`).join(' ') || 'None';
+        lines.push(`## ${idx + 1}. ${item.originalPrompt}${item.isFavorite ? ' ★' : ''}`);
+        lines.push(`- **Date:** ${dateStr}`);
+        lines.push(`- **Tags:** ${tagsStr}`);
+        lines.push('');
+        lines.push('**Enhanced Prompt:**');
+        lines.push(item.enhancedPrompt);
+        lines.push('');
+        lines.push('---');
+        lines.push('');
+      });
+      return lines.join('\n');
+    }
+
+    function buildNotebookLMSourceText(items) {
+      const lines = [
+        'LLM PROMPT ENHANCER — PROMPT LIBRARY SOURCE',
+        `Generated: ${new Date().toLocaleString()}`,
+        `Total Prompts: ${items.length}`,
+        '============================================================',
+        '',
+      ];
+      items.forEach((item, idx) => {
+        const dateStr = item.createdAt ? new Date(item.createdAt).toLocaleString() : 'Unknown date';
+        const tagsStr = (item.tags || []).map((t) => `#${t}`).join(', ') || 'None';
+        lines.push(`ENTRY ${idx + 1}${item.isFavorite ? ' [FAVORITE]' : ''}`);
+        lines.push(`Date: ${dateStr}`);
+        lines.push(`Tags: ${tagsStr}`);
+        lines.push(`Original Input: ${item.originalPrompt}`);
+        lines.push('Enhanced Prompt:');
+        lines.push(item.enhancedPrompt);
+        lines.push('------------------------------------------------------------');
+        lines.push('');
+      });
+      return lines.join('\n');
+    }
+
+    // --- NotebookLM Modal & Google Docs Auto-Sync ---
+    function openNotebookLmModal() {
+      const items = getFilteredPrompts();
+      notebookLmPreview.value =
+        items.length > 0
+          ? buildNotebookLMSourceText(items)
+          : 'No saved prompts yet. Enhance a prompt first to generate your NotebookLM source.';
+      notebookLmCountLabel.textContent = `${items.length} prompt${items.length === 1 ? '' : 's'}`;
+      appsScriptCodePreview.textContent = APPS_SCRIPT_TEMPLATE;
+      gdocsWebhookInput.value = state.gdocsWebhookUrl;
+      gdocsAutoSyncToggle.checked = state.gdocsAutoSync;
+      updateGDocsFeedback();
+      switchNotebookModalTab(state.notebookModalTab);
+      notebookLmModal.classList.remove('hidden');
+    }
+
+    function closeNotebookLmModal() {
+      notebookLmModal.classList.add('hidden');
+    }
+
+    function switchNotebookModalTab(tab) {
+      state.notebookModalTab = tab;
+      const isAuto = tab === 'auto';
+      panelAutoSync.classList.toggle('hidden', !isAuto);
+      panelManualExport.classList.toggle('hidden', isAuto);
+
+      if (isAuto) {
+        tabAutoSyncBtn.className = 'font-mono text-xs px-3 py-1.5 rounded-t-md border-t border-x border-borderDark bg-[#f4f5f7] text-[#0f172a] font-semibold -mb-px cursor-pointer';
+        tabManualExportBtn.className = 'font-mono text-xs px-3 py-1.5 rounded-t-md border-t border-x border-transparent text-slate-600 hover:text-[#0f172a] cursor-pointer';
+      } else {
+        tabManualExportBtn.className = 'font-mono text-xs px-3 py-1.5 rounded-t-md border-t border-x border-borderDark bg-[#f4f5f7] text-[#0f172a] font-semibold -mb-px cursor-pointer';
+        tabAutoSyncBtn.className = 'font-mono text-xs px-3 py-1.5 rounded-t-md border-t border-x border-transparent text-slate-600 hover:text-[#0f172a] cursor-pointer';
+      }
+    }
+
+    function loadGDocsSettings() {
+      try {
+        const raw = localStorage.getItem(GDOCS_SYNC_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          state.gdocsWebhookUrl = typeof parsed.webhookUrl === 'string' ? parsed.webhookUrl : '';
+          state.gdocsAutoSync = Boolean(parsed.autoSync);
+          state.gdocsDocUrl = typeof parsed.docUrl === 'string' ? parsed.docUrl : '';
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      updateNotebookSyncIndicator();
+      updateOpenDocLink();
+    }
+
+    function saveGDocsSettings() {
+      try {
+        localStorage.setItem(
+          GDOCS_SYNC_STORAGE_KEY,
+          JSON.stringify({
+            webhookUrl: state.gdocsWebhookUrl,
+            autoSync: state.gdocsAutoSync,
+            docUrl: state.gdocsDocUrl,
+          })
+        );
+      } catch {
+        // Ignore storage errors
+      }
+      updateNotebookSyncIndicator();
+      updateOpenDocLink();
+      updateGDocsFeedback();
+    }
+
+    function updateOpenDocLink() {
+      if (state.gdocsDocUrl) {
+        openGDocLink.href = state.gdocsDocUrl;
+        openGDocLink.classList.remove('hidden');
+      } else {
+        openGDocLink.classList.add('hidden');
+      }
+    }
+
+    function isValidWebhookUrl(url) {
+      return /^https:\/\/script\.google\.com\/macros\/s\/.+\/exec(\?.*)?$/i.test((url || '').trim());
+    }
+
+    function updateNotebookSyncIndicator() {
+      const active = state.gdocsAutoSync && isValidWebhookUrl(state.gdocsWebhookUrl);
+      notebookAutoDot.classList.toggle('hidden', !active);
+    }
+
+    function updateGDocsFeedback(customMessage = null) {
+      if (customMessage) {
+        gdocsSyncFeedback.textContent = customMessage;
+        return;
+      }
+      if (!state.gdocsWebhookUrl) {
+        gdocsSyncFeedback.textContent = 'Not configured yet';
+      } else if (!isValidWebhookUrl(state.gdocsWebhookUrl)) {
+        gdocsSyncFeedback.textContent = 'URL should end with /exec from Apps Script';
+      } else if (state.gdocsAutoSync) {
+        gdocsSyncFeedback.textContent = 'Auto-Sync active (syncs every new prompt)';
+      } else {
+        gdocsSyncFeedback.textContent = 'URL saved (Auto-Sync paused)';
+      }
+    }
+
+    async function postToGDocsWebhook(payload) {
+      const url = (state.gdocsWebhookUrl || '').trim();
+      if (!isValidWebhookUrl(url)) {
+        return { ok: false, error: 'Invalid Apps Script URL (must end with /exec).' };
+      }
+      try {
+        const res = await fetch(url, {
+          method: 'POST',
+          mode: 'cors',
+          credentials: 'omit',
+          redirect: 'follow',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) {
+          return { ok: false, error: `HTTP ${res.status} — ensure Web App access is set to "Anyone".` };
+        }
+        const text = await res.text();
+        let data = {};
+        try {
+          data = JSON.parse(text);
+        } catch {
+          return {
+            ok: false,
+            error: 'Received HTML instead of JSON. In Apps Script, set "Who has access" to "Anyone" and create a New deployment.',
+          };
+        }
+        if (data.status === 'error') {
+          return { ok: false, error: `Apps Script error: ${data.message || 'Unknown error'}` };
+        }
+        if (data.docUrl) {
+          state.gdocsDocUrl = data.docUrl;
+          saveGDocsSettings();
+        }
+        return { ok: true, data, mode: 'cors' };
+      } catch (corsErr) {
+        // The browser blocked reading the response (common for file:// pages or CORS/redirect quirks).
+        // A fire-and-forget no-cors POST still reaches Apps Script, so retry that way.
+        try {
+          await fetch(url, {
+            method: 'POST',
+            mode: 'no-cors',
+            credentials: 'omit',
+            redirect: 'follow',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload),
+          });
+          return { ok: true, data: {}, mode: 'no-cors' };
+        } catch (netErr) {
+          console.warn('Google Docs sync failed:', corsErr, netErr);
+          return {
+            ok: false,
+            error: `Could not reach Google Apps Script (${netErr?.message || corsErr?.message || 'network error'}). Check your internet/VPN/proxy, and that the URL ends with /exec and "Who has access" is "Anyone".`,
+          };
+        }
+      }
+    }
+
+    async function syncPromptToGoogleDocs(entry) {
+      if (!state.gdocsAutoSync || !isValidWebhookUrl(state.gdocsWebhookUrl)) return false;
+      const result = await postToGDocsWebhook({ action: 'append', items: [entry] });
+      return result.ok;
+    }
+
+    // --- Event Listeners ---
+    dismissBannerBtn.addEventListener('click', hideBanner);
+    promptInput.addEventListener('input', updateCharCount);
+
+    promptInput.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        enhanceBtn.click();
+      }
+    });
+
+    clearInputBtn.addEventListener('click', () => {
+      promptInput.value = '';
+      updateCharCount();
+      promptInput.focus();
+      hideBanner();
+    });
+
+    enhanceBtn.addEventListener('click', async () => {
+      const rawPrompt = promptInput.value.trim();
+      if (!rawPrompt) {
+        showBanner('Please enter a prompt to enhance.', 'warning');
+        promptInput.focus();
+        return;
+      }
+
+      hideBanner();
+      setLoading(true);
+      try {
+        const result = await enhancePromptWithAI(rawPrompt);
+        enhancedOutput.textContent = result;
+        await savePromptToLibrary(rawPrompt, result);
+      } catch {
+        showBanner('Something went wrong while enhancing your prompt. Please try again.', 'error');
+      } finally {
+        setLoading(false);
+      }
+    });
+
+    saveCurrentPromptBtn.addEventListener('click', async () => {
+      const rawPrompt = promptInput.value.trim() || 'Untitled prompt';
+      const enhanced = enhancedOutput.textContent.trim();
+      if (!enhanced) return;
+      const saved = await savePromptToLibrary(rawPrompt, enhanced);
+      if (saved) {
+        saveCurrentPromptText.textContent = 'Saved!';
+        setTimeout(() => {
+          saveCurrentPromptText.textContent = 'Save';
+        }, 1500);
+      }
+    });
+
+    copyEnhancedBtn.addEventListener('click', () => {
+      const text = enhancedOutput.textContent.trim();
+      if (!text) return;
+      if (copyTextToClipboard(text)) {
+        copyBtnText.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtnText.textContent = 'Copy';
+        }, 1500);
+      } else {
+        showBanner('Unable to copy to clipboard.', 'error');
+      }
+    });
+
+    // Example prompt pills
+    document.querySelectorAll('.example-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        promptInput.value = btn.dataset.prompt || '';
+        updateCharCount();
+        promptInput.focus();
+        enhanceBtn.click();
+      });
+    });
+
+    // Search & filter controls
+    searchSavedInput.addEventListener('input', (e) => {
+      state.searchQuery = e.target.value;
+      renderSavedPrompts();
+    });
+
+    toggleFavoritesFilterBtn.addEventListener('click', () => {
+      state.favoritesOnly = !state.favoritesOnly;
+      updateFilterButtons();
+      renderSavedPrompts();
+    });
+
+    tagFilterBar.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-filter-tag]');
+      if (!btn) return;
+      const tag = btn.dataset.filterTag || '';
+      state.selectedTag = tag || null;
+      renderSavedPrompts();
+    });
+
+    // Saved prompt card actions (event delegation)
+    savedPromptsList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('button[data-action]');
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = btn.dataset.id;
+
+      if (action === 'favorite') {
+        await toggleFavoritePrompt(id);
+      } else if (action === 'load') {
+        const item = state.savedPrompts.find((p) => p.id === id);
+        if (item) {
+          promptInput.value = item.originalPrompt || '';
+          enhancedOutput.textContent = item.enhancedPrompt || '';
+          updateCharCount();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+          showBanner('Loaded saved prompt into editor.', 'info');
+        }
+      } else if (action === 'copy') {
+        const item = state.savedPrompts.find((p) => p.id === id);
+        if (item && copyTextToClipboard(item.enhancedPrompt || '')) {
+          btn.textContent = 'Copied!';
+          setTimeout(() => {
+            btn.textContent = 'Copy';
+          }, 1400);
+        }
+      } else if (action === 'delete') {
+        await deleteSavedPrompt(id);
+      } else if (action === 'toggle-expand') {
+        if (state.expandedIds.has(id)) {
+          state.expandedIds.delete(id);
+        } else {
+          state.expandedIds.add(id);
+        }
+        renderSavedPrompts();
+      } else if (action === 'filter-tag') {
+        const tag = btn.dataset.tag;
+        state.selectedTag = state.selectedTag === tag ? null : tag;
+        renderSavedPrompts();
+      } else if (action === 'remove-tag') {
+        const tag = btn.dataset.tag;
+        const item = state.savedPrompts.find((p) => p.id === id);
+        if (item) {
+          const nextTags = (item.tags || []).filter((t) => t !== tag);
+          await updatePromptTags(id, nextTags);
+        }
+      } else if (action === 'start-add-tag') {
+        state.addingTagId = id;
+        renderSavedPrompts();
+      } else if (action === 'cancel-tag') {
+        state.addingTagId = null;
+        renderSavedPrompts();
+      }
+    });
+
+    savedPromptsList.addEventListener('submit', async (e) => {
+      const form = e.target.closest('form[data-action="submit-tag"]');
+      if (!form) return;
+      e.preventDefault();
+      const id = form.dataset.id;
+      const input = form.querySelector('input[name="newTag"]');
+      const tag = normalizeTag(input ? input.value : '');
+      state.addingTagId = null;
+      if (tag) {
+        const item = state.savedPrompts.find((p) => p.id === id);
+        if (item) {
+          const existing = Array.isArray(item.tags) ? item.tags : [];
+          if (!existing.includes(tag)) {
+            await updatePromptTags(id, [...existing, tag]);
+            return;
+          }
+        }
+      }
+      renderSavedPrompts();
+    });
+
+    // Export buttons
+    exportMdBtn.addEventListener('click', () => {
+      const items = getFilteredPrompts();
+      if (items.length === 0) {
+        showBanner('No saved prompts to export yet.', 'warning');
+        return;
+      }
+      triggerFileDownload('saved-prompts.md', buildMarkdownExport(items), 'text/markdown;charset=utf-8');
+      showBanner(`Exported ${items.length} prompt${items.length === 1 ? '' : 's'} as Markdown.`, 'success');
+    });
+
+    exportJsonBtn.addEventListener('click', () => {
+      const items = getFilteredPrompts();
+      if (items.length === 0) {
+        showBanner('No saved prompts to export yet.', 'warning');
+        return;
+      }
+      triggerFileDownload('saved-prompts.json', JSON.stringify(items, null, 2), 'application/json;charset=utf-8');
+      showBanner(`Exported ${items.length} prompt${items.length === 1 ? '' : 's'} as JSON.`, 'success');
+    });
+
+    // NotebookLM modal actions
+    notebookLmBtn.addEventListener('click', openNotebookLmModal);
+    closeNotebookLmModalBtn.addEventListener('click', closeNotebookLmModal);
+    tabAutoSyncBtn.addEventListener('click', () => switchNotebookModalTab('auto'));
+    tabManualExportBtn.addEventListener('click', () => switchNotebookModalTab('manual'));
+
+    copyAppsScriptBtn.addEventListener('click', () => {
+      if (copyTextToClipboard(APPS_SCRIPT_TEMPLATE)) {
+        copyAppsScriptBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyAppsScriptBtn.textContent = 'Copy Apps Script';
+        }, 1600);
+      } else {
+        showBanner('Unable to copy Apps Script to clipboard.', 'error');
+      }
+    });
+
+    saveWebhookBtn.addEventListener('click', () => {
+      const url = gdocsWebhookInput.value.trim();
+      if (url && !isValidWebhookUrl(url)) {
+        updateGDocsFeedback('Invalid URL. Paste your Apps Script .../exec URL.');
+        return;
+      }
+      state.gdocsWebhookUrl = url;
+      if (url) {
+        state.gdocsAutoSync = true;
+        gdocsAutoSyncToggle.checked = true;
+      }
+      saveGDocsSettings();
+      showBanner(url ? 'Google Docs Auto-Sync URL saved!' : 'Google Docs webhook URL cleared.', 'success');
+    });
+
+    gdocsAutoSyncToggle.addEventListener('change', (e) => {
+      state.gdocsAutoSync = Boolean(e.target.checked);
+      saveGDocsSettings();
+    });
+
+    verifyInTabBtn.addEventListener('click', () => {
+      const url = gdocsWebhookInput.value.trim();
+      if (!isValidWebhookUrl(url)) {
+        updateGDocsFeedback('Enter a valid Apps Script .../exec URL first.');
+        return;
+      }
+      state.gdocsWebhookUrl = url;
+      saveGDocsSettings();
+      window.open(url, '_blank', 'noopener,noreferrer');
+      updateGDocsFeedback('Opened Apps Script URL in a new tab to verify & locate your Google Doc.');
+    });
+
+    testWebhookBtn.addEventListener('click', async () => {
+      const url = gdocsWebhookInput.value.trim();
+      if (!isValidWebhookUrl(url)) {
+        updateGDocsFeedback('Enter a valid Apps Script .../exec URL first.');
+        return;
+      }
+      state.gdocsWebhookUrl = url;
+      saveGDocsSettings();
+      testWebhookBtn.disabled = true;
+      updateGDocsFeedback('Sending test ping to Google Docs...');
+      const result = await postToGDocsWebhook({ action: 'test' });
+      testWebhookBtn.disabled = false;
+      if (result.ok) {
+        if (result.mode === 'cors') {
+          updateGDocsFeedback('Connected! Click "Open Google Doc ↗" to view your file.');
+          showBanner('Connected to Google Docs! Click "Open Google Doc ↗" inside the modal.', 'success');
+        } else {
+          updateGDocsFeedback('Test sent! Click "Verify & Open Doc ↗" to open your Google Doc directly.');
+          showBanner('Test sent to Google Apps Script! Click "Verify & Open Doc ↗" to open your Google Doc.', 'success');
+        }
+      } else {
+        updateGDocsFeedback(result.error);
+        showBanner(result.error, 'error');
+      }
+    });
+
+    syncAllToDocsBtn.addEventListener('click', async () => {
+      const url = gdocsWebhookInput.value.trim();
+      if (!isValidWebhookUrl(url)) {
+        updateGDocsFeedback('Enter a valid Apps Script .../exec URL first.');
+        return;
+      }
+      const items = getFilteredPrompts();
+      if (items.length === 0) {
+        updateGDocsFeedback('No saved prompts to sync yet.');
+        return;
+      }
+      state.gdocsWebhookUrl = url;
+      saveGDocsSettings();
+      syncAllToDocsBtn.disabled = true;
+      updateGDocsFeedback(`Syncing ${items.length} prompt${items.length === 1 ? '' : 's'} to Google Docs...`);
+      const result = await postToGDocsWebhook({ action: 'bulk', items });
+      syncAllToDocsBtn.disabled = false;
+      if (result.ok) {
+        const suffix = result.mode === 'no-cors' ? ' Click "Verify & Open Doc ↗" to view it.' : '';
+        updateGDocsFeedback(`Synced ${items.length} prompt${items.length === 1 ? '' : 's'} to Google Docs!${suffix}`);
+        showBanner(`Synced ${items.length} prompt${items.length === 1 ? '' : 's'} to Google Docs. Click "Sync with Google Drive" in NotebookLM.`, 'success');
+      } else {
+        updateGDocsFeedback(result.error);
+        showBanner(result.error, 'error');
+      }
+    });
+
+    downloadNotebookTxtBtn.addEventListener('click', () => {
+      const items = getFilteredPrompts();
+      if (items.length === 0) {
+        showBanner('No saved prompts to download yet.', 'warning');
+        return;
+      }
+      triggerFileDownload('notebooklm-prompt-history.txt', buildNotebookLMSourceText(items), 'text/plain;charset=utf-8');
+      showBanner('Downloaded NotebookLM .txt source file.', 'success');
+    });
+
+    copyAndOpenNotebookBtn.addEventListener('click', () => {
+      const text = notebookLmPreview.value.trim();
+      if (text) {
+        copyTextToClipboard(text);
+        copyAndOpenNotebookBtnText.textContent = 'Copied! Opening...';
+        setTimeout(() => {
+          copyAndOpenNotebookBtnText.textContent = 'Copy & Open NotebookLM';
+        }, 1800);
+      }
+      window.open('https://notebooklm.google.com/', '_blank', 'noopener,noreferrer');
+    });
+
+    notebookLmModal.addEventListener('click', (e) => {
+      if (e.target === notebookLmModal) {
+        closeNotebookLmModal();
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !notebookLmModal.classList.contains('hidden')) {
+        closeNotebookLmModal();
+      }
+    });
+
+    // --- Initialize UI & Storage ---
+    updateCharCount();
+    updateFilterButtons();
+    loadGDocsSettings();
+    initCloudStorage();
+  </script>
+</body>
+</html>
